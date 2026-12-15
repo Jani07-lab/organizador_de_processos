@@ -13,7 +13,7 @@ Também dá para mover um processo de lista, editar campos, buscar, desfazer e c
 
 ## Como usar
 
-Abra o site: https://luiz2605.github.io/organizador-de-processos/
+Abra o site: https://jani07-lab.github.io/organizador_de_processos/
 
 1. No PJe, selecione a tabela a partir do cabeçalho até a última linha e copie.
 2. Cole na caixa e clique em **Organizar e adicionar**.
