@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizador de processos</title>
+<meta name="claude:search" content="Ferramenta para organizar processos judiciais colados da lista do PJe. A página separa os processos arquivados, os cíveis e os criminais em três listas, com edição manual e download de três planilhas Excel com número do processo, órgão julgador, autuação, classe, polos e última movimentação. Visual sóbrio de escritório, com uma pequena advogada de beca que anda pelo rodapé, atende telefone, toma café, cochila e reage ao mouse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#14171f,#e6e8ee);--soft:light-dark(#5b6170,#9aa1b0);--line:light-dark(#dde1e8,#272c36);--panel:light-dark(#f4f6f9,#161a21);--hdr:light-dark(#0b2e4f,#0a1c30);--civ:light-dark(#0b4f8a,#6fb0ec);--cri:light-dark(#b3121f,#ff6b74);--arq:light-dark(#5b5f6b,#aab0bc);--civbg:light-dark(#e8f0f8,#13243a);--cribg:light-dark(#fbeaeb,#3a1519);--arqbg:light-dark(#eef0f3,#20242c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:70px}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+header{background:var(--hdr);color:#fff}
+h1{font:600 clamp(30px,4.2vw,44px)/1.05 Literata,Georgia,serif;margin:0 0 8px}
+header p{margin:0;max-width:64ch;color:#d5e0ec}
+h2{font:600 20px/1.2 Literata,Georgia,serif;margin:0 0 10px}
+.parch{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.5vw,24px)}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+textarea{width:100%;min-height:200px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;resize:vertical}
+input,select{min-height:44px;padding:8px 10px}
+:focus-visible{outline:3px solid var(--civ);outline-offset:2px}
+button{font:500 15px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.main{background:var(--civ);border-color:var(--civ);color:var(--bg);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.hint{color:var(--soft);font-size:14px}
+.sum{display:grid;gap:10px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 16px;border-radius:8px;text-align:left;width:100%;border:1px solid transparent;font-weight:400}
+.cat b{font:600 38px/1 Literata,Georgia,serif;grid-row:span 2;align-self:center}
+.cat span{font-size:17px;font-weight:600}
+.cat small{color:var(--soft);font-size:14px}
+.cat.arq{background:var(--arqbg)}.cat.arq b{color:var(--arq)}
+.cat.civ{background:var(--civbg)}.cat.civ b{color:var(--civ)}
+.cat.cri{background:var(--cribg)}.cat.cri b{color:var(--cri)}
+.cat.arq[aria-pressed=true]{border-color:var(--arq);box-shadow:inset 4px 0 var(--arq)}.cat.civ[aria-pressed=true]{border-color:var(--civ);box-shadow:inset 4px 0 var(--civ)}.cat.cri[aria-pressed=true]{border-color:var(--cri);box-shadow:inset 4px 0 var(--cri)}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.dl button{font-size:14px;padding:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tools input{flex:1 1 240px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
+td select{min-height:38px;font-size:14px;padding:4px 6px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin:3px 4px 0 0;background:var(--panel);color:var(--soft);font-family:Inter,sans-serif}
+.tag.w{background:var(--cribg);color:var(--cri)}
+.lnk{background:none;border:0;padding:0;min-height:0;color:var(--civ);text-decoration:underline;font:13px Inter,sans-serif;margin-top:4px}
+tr.ed td{background:var(--panel)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.form .full{grid-column:1/-1}
+.form textarea{min-height:90px}
+.empty{padding:36px 10px;text-align:center;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:15px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.toast.on{opacity:1}
+.ex{background:var(--cribg);border-radius:6px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+#walker{position:fixed;left:0;bottom:4px;width:56px;height:78px;z-index:4;cursor:pointer;touch-action:manipulation;will-change:transform}
+#walker svg{width:100%;height:100%;overflow:visible;display:block}
+#walker .lg{transform-box:fill-box;transform-origin:50% 0}
+#walker.walking .lg{animation:leg .6s ease-in-out infinite alternate}
+#walker.walking .lg.b{animation-delay:-.6s}
+#walker.walking .bd{animation:bob .3s ease-in-out infinite alternate}
+#walker.hop svg{animation:hop .45s ease-out 3}
+#walker.jump svg{animation:hop .3s ease-out 1}
+#walker.slump .bd{transform:translateY(2px) rotate(5deg);transform-box:fill-box;transform-origin:50% 100%}
+#walker.sit .bd{transform:translateY(9px)}
+#walker .wv{transform-box:fill-box;transform-origin:10% 95%;animation:wave .35s ease-in-out infinite alternate}
+#walker .zz{animation:zz 2.4s ease-in-out infinite}#walker .zz+.zz{animation-delay:-1.2s}
+#walker .st{animation:zz 1.8s ease-in-out infinite}
+#walker .tk{transform-box:fill-box;transform-origin:50% 50%;animation:tk .25s ease-in-out infinite alternate}
+#walker .bub{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px #0003;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.3;width:max-content;max-width:min(240px,80vw);opacity:0;transition:opacity .2s;pointer-events:none}
+#walker .bub.on{opacity:1}#walker .bub.r{left:0;transform:none}#walker .bub.l{left:auto;right:0;transform:none}
+@keyframes leg{from{transform:rotate(18deg)}to{transform:rotate(-18deg)}}
+@keyframes bob{to{transform:translateY(-1.5px)}}
+@keyframes hop{50%{transform:translateY(-10px)}}
+@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+@keyframes zz{0%{opacity:0;transform:translateY(3px)}50%{opacity:1}100%{opacity:0;transform:translateY(-5px)}}
+@keyframes tk{to{transform:scaleY(.3)}}
+#walker.off{display:none}
+.foot{text-align:center;padding:10px 16px 0}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}#walker,#walker *{animation:none!important}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--soft);font:600 12px Inter,sans-serif;padding-top:2px}.stack td:empty{display:none}.stack tr.ed td{padding-inline-start:0}.stack tr.ed td::before{display:none}.stack tbody tr{border-bottom:1px solid var(--line)}.dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap band">
+<h1>Organizador de processos</h1>
+<p>Cole a lista copiada do PJe. Os processos arquivados ficam separados, e os demais são divididos entre cíveis e criminais, cada lista com sua planilha.</p>
+</div></header>
+
+<section class="band"><div class="wrap top">
+<div class="parch">
+<h2>Cole os processos</h2>
+<label for="txt" class="hint">No PJe, selecione a tabela a partir do cabeçalho (Processo, Órgão julgador, Autuado em…) até a última linha, copie e cole aqui. Também aceita texto avulso com o número CNJ.</label>
+<textarea id="txt" placeholder="Processo	Órgão julgador	Autuado em	Classe judicial	Polo ativo	Polo passivo	Última movimentação"></textarea>
+<div class="row">
+<button class="main" id="add">Organizar e adicionar</button>
+<button id="rep">Substituir a lista</button>
+<input type="file" id="file" accept=".txt,.csv,.tsv" aria-label="Abrir arquivo de texto" style="max-width:230px;min-height:0;padding:6px;font-size:14px">
+</div>
+<p class="hint" id="msg" style="margin:8px 0 0"></p>
+</div>
+<div class="side">
+<h2>Confira e baixe</h2>
+<div class="sum" id="sum"></div>
+<div class="dl">
+<button id="dl-arq">Baixar arquivados</button>
+<button id="dl-civ">Baixar cíveis</button>
+<button id="dl-cri">Baixar criminais</button>
+</div>
+<p class="hint" id="dlnote" style="margin:8px 0 0">Cada botão gera uma planilha Excel com as colunas: número do processo, órgão julgador, autuado em, classe judicial, polo ativo, polo passivo e última movimentação.</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap parch">
+<div class="tools">
+<h2 id="ltitle" style="margin:0">Arquivados</h2>
+<div class="row" style="margin:0;flex:1 1 420px;justify-content:flex-end">
+<input id="q" type="search" placeholder="Buscar por número, parte, classe…" aria-label="Buscar">
+<button id="undo" disabled>Desfazer</button>
+<button id="copy">Copiar tabela</button>
+<button id="clear">Limpar tudo</button>
+</div>
+</div>
+<div id="exnote"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Processo</th><th>Órgão julgador</th><th>Autuado em</th><th>Classe judicial</th><th>Polo ativo</th><th>Polo passivo</th><th>Última movimentação</th><th>Lista</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div></section>
+<p class="foot"><button class="lnk" id="wk">Esconder o bonequinho</button></p>
+<div id="walker" title="Passe o mouse ou clique"><div class="bub" id="bub" role="status"></div><svg viewBox="0 0 56 78" aria-hidden="true"><g id="fig">
+<ellipse cx="28" cy="76" rx="12" ry="1.8" fill="#000" opacity=".15"/>
+<g data-k="legs"><g class="lg"><rect x="22" y="56" width="5" height="16" rx="2.5" fill="#2a2f3a"/><rect x="20" y="70" width="8" height="4" rx="2" fill="#111"/></g>
+<g class="lg b"><rect x="29" y="56" width="5" height="16" rx="2.5" fill="#2a2f3a"/><rect x="28" y="70" width="8" height="4" rx="2" fill="#111"/></g></g>
+<g data-k="sit"><rect x="20" y="65" width="17" height="5" rx="2.5" fill="#2a2f3a"/><rect x="35" y="65" width="4" height="9" rx="2" fill="#2a2f3a"/><rect x="34" y="72" width="8" height="4" rx="2" fill="#111"/></g>
+<g class="bd">
+<path d="M16 32 Q28 25 40 32 L43 60 H13 Z" fill="#15171c"/>
+<path d="M24 28 L28 38 L32 28 Z" fill="#fff"/><rect x="26.5" y="31" width="3" height="8" fill="#e9edf2"/>
+<circle cx="28" cy="19" r="9" fill="#e9b892"/>
+<path d="M19 20 Q18 9 28 9.5 Q38 9 37.5 17 Q34 12.5 28 13 Q22 13 21 22 Z" fill="#4a2b1a"/>
+<circle cx="26" cy="8" r="4" fill="#4a2b1a"/>
+<g data-k="fn"><circle cx="32" cy="19" r="1.1" fill="#1b1b1b"/><path d="M30 23.5 q2 1.4 4 0" stroke="#8a4b38" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
+<g data-k="fk"><circle cx="32" cy="19" r="1.1" fill="#1b1b1b"/><ellipse class="tk" cx="32" cy="24" rx="1.4" ry="1" fill="#8a4b38"/></g>
+<g data-k="fs"><circle cx="32" cy="19" r="1.9" fill="#fff" stroke="#1b1b1b" stroke-width=".5"/><circle cx="32.4" cy="19" r=".9" fill="#1b1b1b"/><path d="M30 15.6 q2 -1.6 4 0" stroke="#4a2b1a" stroke-width="1" fill="none"/><ellipse cx="32" cy="24.4" rx="1.3" ry="1.8" fill="#8a4b38"/></g>
+<g data-k="ft"><path d="M30.4 19.4 h3.2" stroke="#1b1b1b" stroke-width="1.1" stroke-linecap="round"/><path d="M30.6 21 q1.4 .8 2.8 0" stroke="#b98a72" stroke-width=".8" fill="none"/><path d="M30.4 24.6 q1.6 -.9 3.2 0" stroke="#8a4b38" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
+<g data-k="fh"><path d="M30.4 19.8 q1.6 -1.8 3.2 0" stroke="#1b1b1b" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M29.8 23 q2.3 2.8 4.6 0 Z" fill="#8a4b38"/></g>
+<g data-k="fz"><path d="M30.4 19 q1.6 1.4 3.2 0" stroke="#1b1b1b" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r=".7" fill="#8a4b38"/></g>
+<g data-k="fc"><circle cx="32" cy="19" r="1.1" fill="#1b1b1b"/><path d="M30.2 16 l3.6 -.8" stroke="#4a2b1a" stroke-width="1"/><path d="M30 24 q1 -.8 2 0 t2 0" stroke="#8a4b38" stroke-width="1" fill="none"/></g>
+<g data-k="blush"><circle cx="33.5" cy="22" r="1.7" fill="#f08a8a" opacity=".6"/></g>
+<g data-k="arm"><g transform="rotate(-6 39 40)"><rect x="34" y="34" width="13" height="14" rx="1" fill="#c9a24a"/><rect x="34" y="37" width="13" height="2" fill="#a8862f"/><rect x="35" y="41" width="11" height="1.2" fill="#fff" opacity=".7"/><rect x="35" y="43.5" width="8" height="1.2" fill="#fff" opacity=".7"/></g><rect x="35" y="38" width="5" height="4" rx="2" fill="#e9b892"/></g>
+<g data-k="armdown"><g transform="rotate(14 39 50)"><rect x="33" y="44" width="13" height="14" rx="1" fill="#c9a24a"/><rect x="33" y="47" width="13" height="2" fill="#a8862f"/></g><rect x="34" y="46" width="5" height="4" rx="2" fill="#e9b892"/></g>
+<g data-k="phone"><path d="M36 35 Q42 29 37 23" stroke="#15171c" stroke-width="4.5" fill="none" stroke-linecap="round"/><rect x="34.5" y="14" width="4" height="10" rx="1.2" fill="#2b2f38" transform="rotate(12 36.5 19)"/><circle cx="37.5" cy="23" r="2.2" fill="#e9b892"/></g>
+<g data-k="coffee"><path d="M36 35 Q42 38 42 33" stroke="#15171c" stroke-width="4.5" fill="none" stroke-linecap="round"/><rect x="39" y="26" width="7" height="7" rx="1.2" fill="#fff" stroke="#9aa1b0" stroke-width=".6"/><path d="M46 28 q2.5 1.5 0 3" stroke="#9aa1b0" stroke-width=".9" fill="none"/><rect x="39" y="26" width="7" height="2" fill="#6b4226"/><circle cx="41" cy="33" r="2" fill="#e9b892"/><path class="st" d="M41 23 q-1 -2 0 -4 M44 23 q-1 -2 0 -4" stroke="#9aa1b0" stroke-width=".8" fill="none"/></g>
+<g data-k="read"><path d="M33 31 L41 33 L49 31 L49 41 L41 43 L33 41 Z" fill="#c9a24a"/><path d="M34.5 32.5 L40.5 34 V41.5 L34.5 40 Z M41.5 34 L47.5 32.5 V40 L41.5 41.5 Z" fill="#fff"/><path d="M35.5 35 l4 1 M35.5 37 l4 1 M42.5 36 l4 -1 M42.5 38 l4 -1" stroke="#9aa1b0" stroke-width=".6"/><circle cx="34" cy="38" r="2" fill="#e9b892"/></g>
+<g data-k="wave"><g class="wv"><path d="M36 34 L43 22" stroke="#15171c" stroke-width="4.5" stroke-linecap="round"/><circle cx="43.6" cy="20.5" r="2.4" fill="#e9b892"/></g></g>
+<g data-k="sweat"><path d="M38.5 11 q1.6 2.8 0 3.8 q-1.6 -1 0 -3.8 Z" fill="#7cc4f2"/></g>
+</g>
+<g data-k="ex"><text x="42" y="9" font-size="13" font-weight="700" fill="#b3121f" font-family="Inter,sans-serif">!</text></g>
+<g data-k="q"><text x="40" y="9" font-size="12" font-weight="700" fill="#0b4f8a" font-family="Inter,sans-serif">?</text></g>
+<g data-k="zzz"><text class="zz" x="38" y="10" font-size="7" fill="#5b6170" font-family="Inter,sans-serif">z</text><text class="zz" x="43" y="5" font-size="9" fill="#5b6170" font-family="Inter,sans-serif">z</text></g>
+<g data-k="note"><text class="zz" x="41" y="9" font-size="10" fill="#0b4f8a">♪</text></g>
+</g></svg></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const KEY='organizador-processos-v1';
+const CATS={arq:{t:'Arquivados',s:'guardados à parte',f:'processos-arquivados'},civ:{t:'Cíveis',s:'em andamento',f:'processos-civeis'},cri:{t:'Criminais',s:'em andamento',f:'processos-criminais'}};
+const COLS=[['numero','Número do processo'],['orgao','Órgão julgador'],['autuado','Autuado em'],['classe','Classe judicial'],['autor','Polo ativo'],['reu','Polo passivo'],['mov','Última movimentação']];
+const CNJS='(\\d{7})\\s*-?\\s*(\\d{2})[.\\s]*(\\d{4})[.\\s]*(\\d)[.\\s]*(\\d{2})[.\\s]*(\\d{4})';
+const cnj=()=>new RegExp(CNJS,'g');
+const fmt=m=>`${m[1]}-${m[2]}.${m[3]}.${m[4]}.${m[5]}.${m[6]}`;
+const DATE=/^\d{2}\/\d{2}\/\d{4}(\s+\d{2}:\d{2}(:\d{2})?)?$/;
+
+let items=[],view='civ',q='',hist=[],openId=null,example=false,dl=null;
+
+const CRIM_CLASS=/penal|criminal|inquerito|flagrante|habeas corpus|termo circunstanciado|medidas? protetivas?|execucao da pena|carta de guia|queixa|crime|liberdade provisoria|prisao|\banpp\b|nao persecucao|transacao penal|insanidade|coisas apreendidas|interceptacao|quebra de sigilo|representacao criminal/;
+const CRIM=/acao penal|processo penal|execucao penal|codigo penal|vara criminal|inquerito|flagrante|habeas corpus|denuncia\b|denunciad|acusad|indiciad|reu preso|jecrim|termo circunstanciado|execucao da pena|medidas? protetivas?|maria da penha|11\.?343|trafico de drogas|homicidio|furto|roubo|estelionato|lesao corporal|\bcpp?\b|carta de guia|\banpp\b|nao persecucao|transacao penal|liberdade provisoria|prisao (preventiva|temporaria|em flagrante)|queixa-crime|violencia domestica|policia civil|delegacia|autor do fato/;
+const ARQ=/(^|[^s])arquiv(ad|o definitiv|amento)|baixa definitiva|baixado definitivamente|processo baixado|remetid[oa]s?.{0,40}arquivo|arquivo geral|autos arquivados/;
+const KNOWN=['Procedimento do Juizado Especial Cível','Procedimento Comum Cível','Embargos de Terceiro Cível','Ação Penal - Procedimento Ordinário','Ação Penal - Procedimento Sumário','Ação Penal - Procedimento Sumaríssimo','Ação Penal','Inquérito Policial','Auto de Prisão em Flagrante','Termo Circunstanciado','Execução da Pena','Execução Penal','Habeas Corpus Criminal','Habeas Corpus','Medidas Protetivas de Urgência','Execução de Título Extrajudicial','Cumprimento de Sentença','Execução Fiscal','Mandado de Segurança Cível','Mandado de Segurança','Ação Civil Pública','Alimentos','Divórcio Litigioso','Divórcio Consensual','Inventário','Usucapião','Busca e Apreensão','Monitória','Despejo','Reclamação Trabalhista','Apelação Cível','Apelação Criminal','Agravo de Instrumento','Embargos à Execução','Recurso Inominado'];
+
+function grab(t,re){const m=t.match(re);return m?m[1].replace(/\s+/g,' ').trim().replace(/[;,\-–|]+$/,'').slice(0,300):''}
+const STOP='(?=\\s{2,}|\\t|\\n|\\||;|\\s(?:Classe|Autor|Requerente|R[ée]u|Requerido|Situa[çc][ãa]o|[ÓO]rg[ãa]o julgador|Autuado em|[ÚU]ltima movimenta[çc][ãa]o)\\s*:|$)';
+const R=l=>new RegExp('(?:^|[^A-Za-zÀ-ÿ])(?:'+l+')\\s*[:\\-–]\\s*(.+?)'+STOP,'i');
+const RX={
+  classe:R('classe(?: processual| judicial)?'),
+  orgao:R('[óo]rg[ãa]o julgador|ju[ií]zo|vara|comarca'),
+  autuado:R('autuado em|autua[çc][ãa]o|distribu[ií]do em|data de distribui[çc][ãa]o'),
+  autor:R('polo ativo|autor(?:\\(?a\\)?|es)?|requerentes?|exequentes?|reclamantes?|impetrantes?|apelantes?|promoventes?|embargantes?|querelantes?'),
+  reu:R('polo passivo|r[ée]u(?:s)?|r[ée]|requeridos?|executados?|reclamad[oa]s?|impetrad[oa]s?|apelad[oa]s?|promovid[oa]s?|embargad[oa]s?|investigad[oa]s?|acusad[oa]s?|indiciad[oa]s?|denunciad[oa]s?|querelad[oa]s?'),
+  mov:R('[úu]ltima movimenta[çc][ãa]o|[úu]lt\\.? moviment\\.?|movimenta[çc][ãa]o|andamento|situa[çc][ãa]o')
+};
+function knownClass(s){const n=norm(s);let best='';for(const c of KNOWN){const k=norm(c);if(n.includes(k)&&k.length>best.length)best=c}return best}
+
+function classify(it){
+  it.notas=[];
+  const all=norm([it.texto,it.classe,it.orgao,it.autor,it.reu,it.mov].join(' ')).replace(/civel e criminal|clausula penal|denunciacao da lide|prisao civil/g,'');
+  const cls=norm(it.classe);
+  const j=(it.numero.match(/\.(\d)\.\d{2}\./)||[])[1];
+  if(j==='7'||j==='9')it.area='cri';
+  else if(cls&&/civel/.test(cls))it.area='civ';
+  else if(cls&&CRIM_CLASS.test(cls))it.area='cri';
+  else if(cls&&knownClass(it.classe))it.area='civ';
+  else it.area=CRIM.test(all)?'cri':'civ';
+  const a=norm(it.mov+' '+it.texto);
+  const arq=ARQ.test(a),des=/desarquiv/.test(a);
+  it.arquivado=arq&&!des;
+  if(arq&&des)it.notas.push('Consta arquivamento e desarquivamento: confira');
+  if(it.arquivado&&/provisori|sobrestad/.test(a))it.notas.push('Arquivamento provisório');
+  if(!/^\d{7}/.test(it.numero))it.notas.push('Sem número CNJ');
+  if(it.confira)it.notas.push('Confira as partes');
+}
+
+function fromHead(it,cells,head){
+  const hn=head.map(norm);
+  const hp=hn.findIndex(h=>/processo|numero/.test(h));
+  const cp=cells.findIndex(c=>cnj().test(c));
+  const off=hp>=0&&cp>=0?cp-hp:0;
+  hn.forEach((h,i)=>{const v=(cells[i+off]||'').trim();if(!v)return;
+    if(/classe/.test(h))it.classe=v;
+    else if(/orgao|vara|juizo/.test(h))it.orgao=v;
+    else if(/autua|distribu/.test(h))it.autuado=v;
+    else if(/ativo|autor|requerente|exequente/.test(h))it.autor=v;
+    else if(/passivo|reu|requerido|executado/.test(h))it.reu=v;
+    else if(/movimenta|andamento|situacao/.test(h))it.mov=v;});
+}
+function fromCells(it,cells){
+  const n=cells.findIndex(c=>cnj().test(c));
+  const d=cells.findIndex((c,i)=>i>n&&DATE.test(c.trim()));
+  if(n<0||d<0)return false;
+  const before=cells.slice(n+1,d).map(c=>c.trim()).filter(Boolean);
+  it.orgao=before[before.length-1]||'';
+  it.autuado=cells[d].trim();
+  const r=cells.slice(d+1).map(c=>c.trim()).filter(Boolean);
+  [it.classe,it.autor,it.reu]=[r[0]||'',r[1]||'',r[2]||''];
+  it.mov=r.slice(3).join(' ');
+  return true;
+}
+function fromLines(it,lines){
+  const L=lines.map(l=>l.trim()).filter(Boolean);
+  const n=L.findIndex(l=>cnj().test(l)),d=L.findIndex((l,i)=>i>n&&DATE.test(l));
+  if(n<0||d<0)return;
+  it.orgao=it.orgao||L.slice(n+1,d).join(' ');
+  it.autuado=it.autuado||L[d];
+  let r=L.slice(d+1);
+  if(!it.classe){
+    for(let i=1;i<=Math.min(3,r.length);i++){const k=knownClass(r.slice(0,i).join(' '));if(k&&norm(r.slice(0,i).join(' ')).length<=norm(k).length+4){it.classe=r.slice(0,i).join(' ');r=r.slice(i);break}}
+  }else r=r.filter(l=>!norm(it.classe).includes(norm(l)));
+  if(r.length>=3&&!it.autor&&!it.reu){
+    it.autor=r[0];it.reu=r[1];it.mov=it.mov||r.slice(2).join(' ');
+    if(r.length>3)it.confira=true;
+  }
+}
+
+function build(lines,head){
+  const raw=lines.join('\n').trim();
+  const it={id:Math.random().toString(36).slice(2,10),numero:'(sem número)',orgao:'',autuado:'',classe:'',autor:'',reu:'',mov:'',texto:raw.replace(/\t+/g,' · '),manual:false};
+  const m=cnj().exec(raw);if(m)it.numero=fmt(m);
+  const row=lines.join(' ');
+  const cells=row.split('\t');
+  if(cells.length>=4){if(head)fromHead(it,cells,head);else fromCells(it,cells)}
+  for(const k in RX)if(!it[k])it[k]=grab(raw,RX[k]);
+  if(cells.length<4)fromLines(it,lines);
+  if(!it.classe)it.classe=knownClass(raw);
+  for(const k of['orgao','classe','autor','reu','mov'])it[k]=it[k].replace(/\s+/g,' ').trim();
+  classify(it);
+  return it;
+}
+
+function parse(text){
+  text=text.replace(/\r/g,'').replace(cnj(),(...m)=>fmt(m));
+  let lines=text.split('\n');
+  let head=null;
+  const f=lines.findIndex(l=>l.trim());
+  if(f>=0&&lines[f].includes('\t')&&!cnj().test(lines[f])&&/processo|classe|polo|orgao|autuado/.test(norm(lines[f]))){head=lines[f].split('\t');lines=lines.slice(f+1)}
+  if(cnj().test(text)){
+    const blocks=[];let cur=null,pre=[];
+    for(const l of lines){
+      const mm=[...l.matchAll(cnj())];
+      const lead=mm.find(x=>!/(refer[êe]ncia|apens|origem|principal|vinculad|dependen|relacionad|associad)[^\n]{0,25}$/i.test(l.slice(0,x.index)));
+      const num=lead?fmt(lead):null;
+      if(num&&(!cur||num!==cur.n)){cur={n:num,l:[...pre,l]};pre=[];blocks.push(cur)}
+      else if(cur)cur.l.push(l);else pre.push(l);
+    }
+    return blocks.map(b=>build(b.l,head));
+  }
+  const parts=/\n\s*\n/.test(text)?text.split(/\n\s*\n/).map(p=>p.split('\n')):lines.map(l=>[l]);
+  return parts.filter(p=>p.join('').trim().length>3).map(p=>build(p,head));
+}
+
+const cat=it=>it.arquivado?'arq':it.area;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({items,view,example,v:2}))}catch(e){}}
+function snap(){hist.push(JSON.stringify(items));if(hist.length>40)hist.shift();$('undo').disabled=false}
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function ingest(replace){
+  const text=$('txt').value;
+  if(!text.trim()){$('msg').textContent='Cole algum texto primeiro.';pal('confused','A caixa está vazia…');return}
+  const got=parse(text);
+  if(!got.length){$('msg').textContent='Não encontrei processos nesse texto.';pal('confused','Hmm, não achei nenhum processo aí.');return}
+  snap();
+  if(replace||example){items=[];example=false}
+  let novos=0,atual=0;
+  for(const it of got){
+    const i=it.numero!=='(sem número)'?items.findIndex(x=>x.numero===it.numero):-1;
+    if(i>=0){const o=items[i];for(const [k] of COLS)if(it[k])o[k]=it[k];o.texto=it.texto;o.notas=it.notas;if(!o.manual){o.area=it.area;o.arquivado=it.arquivado}atual++}
+    else{items.push(it);novos++}
+  }
+  const c={arq:0,civ:0,cri:0};got.forEach(g=>c[cat(items.find(x=>x.numero===g.numero&&g.numero!=='(sem número)')||g)]++);
+  $('msg').textContent=`${got.length} processo(s) lido(s): ${novos} novo(s)${atual?`, ${atual} atualizado(s)`:''}. ${c.arq} arquivado(s), ${c.civ} cível(is), ${c.cri} criminal(is).`;
+  $('txt').value='';
+  if(!c[view])view=c.civ?'civ':c.cri?'cri':'arq';
+  save();render();
+  pal('happy',`${got.length} processo(s) organizado(s)!`+(c.arq?` ${c.arq} para o arquivo.`:''),3500);
+}
+
+function render(){
+  const c={arq:0,civ:0,cri:0};items.forEach(it=>c[cat(it)]++);
+  $('sum').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="cat ${k}" data-v="${k}" aria-pressed="${view===k}"><span>${v.t}</span><b>${c[k]}</b><small>${v.s}</small></button>`).join('');
+  for(const k in CATS)$('dl-'+k).disabled=!c[k];
+  $('ltitle').textContent=CATS[view].t+' ('+c[view]+')';
+  $('exnote').innerHTML=example?'<div class="ex">Estes processos são exemplos fictícios para mostrar como funciona. Cole os seus acima e eles serão substituídos.</div>':'';
+  const qq=norm(q);
+  const rows=items.filter(it=>cat(it)===view&&(!qq||norm(COLS.map(([k])=>it[k]).join(' ')+' '+it.texto).includes(qq)));
+  if(!rows.length){$('tb').innerHTML=`<tr><td colspan="8" class="empty">${items.length?'Nenhum processo nesta lista'+(q?' com essa busca':'')+'.':'Nenhum processo ainda. Cole a lista acima e clique em Organizar.'}</td></tr>`;return}
+  $('tb').innerHTML=rows.map(it=>{
+    const notes=(it.notas||[]).map(n=>`<span class="tag w">${esc(n)}</span>`).join('')+(it.manual?'<span class="tag">Ajustado à mão</span>':'')+(view==='arq'?`<span class="tag">${it.area==='cri'?'Criminal':'Cível'}</span>`:'');
+    const r=`<tr><td class="n">${esc(it.numero)}<div>${notes}</div><button class="lnk" data-ed="${it.id}">${openId===it.id?'Fechar':'Ver e editar'}</button></td>
+<td>${esc(it.orgao)}</td><td>${esc(it.autuado)}</td><td>${esc(it.classe)}</td><td>${esc(it.autor)}</td><td>${esc(it.reu)}</td><td>${esc(it.mov)}</td>
+<td><select data-mv="${it.id}" aria-label="Mover para lista"><option value="arq"${view==='arq'?' selected':''}>Arquivados</option><option value="civ"${view==='civ'?' selected':''}>Cível</option><option value="cri"${view==='cri'?' selected':''}>Criminal</option></select></td></tr>`;
+    if(openId!==it.id)return r;
+    return r+`<tr class="ed"><td colspan="8"><div class="form">${COLS.map(([k,l])=>`<label>${l}<input data-f="${k}" data-id="${it.id}" value="${esc(it[k])}"></label>`).join('')}<label class="full">Texto original colado<textarea readonly>${esc(it.texto)}</textarea></label></div><div class="row"><button data-del="${it.id}">Excluir este processo</button></div></td></tr>`;
+  }).join('');
+}
+
+function sheetRows(k){return items.filter(it=>cat(it)===k).map(it=>Object.fromEntries(COLS.map(([f,l])=>[l,it[f]||''])))}
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+async function download(k){
+  if(typeof XLSX==='undefined'){toast('A biblioteca de planilhas não carregou. Use "Copiar tabela".');return}
+  if(!dl){toast('Download indisponível aqui. Use "Copiar tabela" e cole no Excel.');return}
+  const rows=sheetRows(k);
+  const ws=XLSX.utils.json_to_sheet(rows,{header:COLS.map(c=>c[1])});
+  ws['!cols']=COLS.map(([,h])=>({wch:Math.min(50,Math.max(h.length+2,...rows.map(r=>String(r[h]).length+1)))}));
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:COLS.length-1}})};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,CATS[k].t);
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{await dl.save({filename:`${CATS[k].f}-${today()}.xlsx`,data:new Blob([buf])});toast('Planilha salva.');pal('happy','Planilha baixada!')}
+  catch(e){const c=e&&e.code;pal('tired','Tudo bem, fica para depois.');toast(c==='declined'?'Download cancelado.':c==='rate_limited'?'Aguarde um instante e tente de novo.':c==='host_unavailable'?'Este app não salva arquivos. Abra no navegador do computador.':'Não foi possível salvar. Use "Copiar tabela".')}
+}
+
+$('add').onclick=()=>ingest(false);
+$('rep').onclick=()=>ingest(true);
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('txt').value=t;ingest(false);e.target.value=''})};
+$('q').oninput=e=>{q=e.target.value;render()};
+$('sum').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;openId=null;save();render()}};
+for(const k in CATS)$('dl-'+k).onclick=()=>download(k);
+$('undo').onclick=()=>{if(!hist.length)return;items=JSON.parse(hist.pop());$('undo').disabled=!hist.length;save();render();toast('Ação desfeita.');pal('read','Voltei como estava.')};
+$('clear').onclick=()=>{if(!items.length)return;snap();items=[];example=false;save();render();toast('Lista limpa. Use Desfazer se precisar.');pal('surprise','Lista limpa!')};
+$('copy').onclick=async()=>{
+  const rows=sheetRows(view);if(!rows.length){toast('Lista vazia.');return}
+  const clean=v=>String(v||'').replace(/[\t\n]+/g,' ');
+  const tsv=[COLS.map(c=>c[1]).join('\t'),...rows.map(r=>COLS.map(([,l])=>clean(r[l])).join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(tsv);toast('Tabela copiada. Cole no Excel ou Google Planilhas.')}catch(e){toast('Não foi possível copiar.')}
+};
+$('tb').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-ed]');if(ed){openId=openId===ed.dataset.ed?null:ed.dataset.ed;render();return}
+  const del=e.target.closest('[data-del]');if(del){snap();items=items.filter(x=>x.id!==del.dataset.del);openId=null;save();render();toast('Processo excluído. Use Desfazer se precisar.')}
+});
+$('tb').addEventListener('change',e=>{
+  const s=e.target.closest('[data-mv]');
+  if(s){const it=items.find(x=>x.id===s.dataset.mv);snap();if(s.value==='arq')it.arquivado=true;else{it.arquivado=false;it.area=s.value}it.manual=true;save();render();toast('Movido para '+CATS[s.value].t+'.');pal(s.value==='cri'?'surprise':'read',s.value==='arq'?'Para o arquivo!':s.value==='cri'?'Esse é criminal?!':'Anotado, é cível.');return}
+  const f=e.target.closest('[data-f]');
+  if(f){const it=items.find(x=>x.id===f.dataset.id);snap();it[f.dataset.f]=f.value;save()}
+});
+
+const SAMPLE=`Ações	Processo	Características	Órgão julgador	Autuado em	Classe judicial	Polo ativo	Polo passivo	Última movimentação
+	3004120-
+33.2026.8.06.0128		1ª Vara Cível da Comarca de Morada Nova	09/12/2026	PROCEDIMENTO COMUM CÍVEL	ANTONIO MARCOS DE LIMA	BANCO EXEMPLO S.A.	Conclusos para decisão
+	3003301-
+47.2026.8.06.0151		Juizado Especial Cível e Criminal da Comarca de Quixadá	04/12/2026	PROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL	FRANCISCA HELENA ROCHA	CONSTRUTORA EXEMPLO LTDA	Expedição de Intimação
+	3001877-
+12.2025.8.06.0128		1ª Vara Cível da Comarca de Morada Nova	12/03/2025	PROCEDIMENTO COMUM CÍVEL	RAIMUNDO NONATO SILVA	MARIA DAS GRAÇAS SILVA	Arquivado Definitivamente
+	3002215-
+08.2026.8.06.0169		2ª Vara da Comarca de Senador Pompeu	20/11/2026	EMBARGOS DE TERCEIRO CÍVEL	JOANA BEZERRA COSTA	PAULO ROBERTO COSTA	Publicado Citação em 04/12/2026
+	3000981-
+65.2026.8.06.0001		Juizado da Violência Doméstica e Familiar contra a Mulher de Fortaleza	15/10/2026	AÇÃO PENAL - PROCEDIMENTO ORDINÁRIO	Polícia Civil do Ceará e outros	CARLOS EDUARDO MENDES	Disponibilizado no DJ Eletrônico em 11/12/2026
+	3002590-
+71.2026.8.06.0151		Vara Única Criminal da Comarca de Quixadá	02/09/2026	INQUÉRITO POLICIAL	DELEGACIA REGIONAL DE QUIXADÁ	A APURAR	Baixa Definitiva`;
+
+let st=null;try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(st&&Array.isArray(st.items)&&!st.example){
+  items=st.items.map(it=>({orgao:'',autuado:'',classe:'',autor:'',reu:'',...it,mov:it.mov||it.situacao||''}));
+  view=st.view||'civ';
+}else{items=parse(SAMPLE);example=true;view='civ';save()}
+render();
+
+const W=$('walker'),fig=$('fig'),bub=$('bub');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODES={walk:{k:['legs','fn','arm'],c:'walking'},phone:{k:['legs','fk','phone']},surprise:{k:['legs','fs','arm','ex'],c:'jump'},tired:{k:['legs','ft','armdown','sweat'],c:'slump'},coffee:{k:['legs','fn','coffee']},happy:{k:['legs','fh','wave'],c:'hop'},read:{k:['legs','fn','read']},sleep:{k:['sit','fz','armdown','zzz'],c:'sit'},shy:{k:['legs','fh','blush','arm']},confused:{k:['legs','fc','arm','q']},wave:{k:['legs','fh','wave']},sing:{k:['legs','fh','arm','note'],c:'walking'}};
+const SAY={phone:['Alô? Escritório, bom dia!','Sim, o prazo vence amanhã.','Vou verificar o processo e retorno.','O cliente quer saber da audiência…','Pode mandar por e-mail, doutor.'],tired:['Ufa… quanto processo.','Preciso de um café.','Mais uma intimação?','Meus pés já não aguentam.'],coffee:['Pausa para o café.','Agora sim, energia!','Café: o verdadeiro estagiário.'],read:['Deixa eu ver esses autos…','Hmm, conclusos para decisão.','Essa petição está boa.'],confused:['Hmm… cadê aquele processo?','Isso era cível ou criminal?','Esqueci o número do processo.'],wave:['Oi! Precisa de ajuda?','Bom trabalho por aí!'],sing:['Lá-lá-lá, prazos em dia…'],surprise:['Opa!','Ai, que susto!','Um prazo novo?!'],shy:['Hihi, isso faz cócegas!','Estou de olho nos seus prazos.','Ei, eu estou trabalhando!']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let wx=Math.max(16,innerWidth*0.15),wdir=1,wmode='walk',wuntil=0,wnext=performance.now()+6000,hover=false,lastAct=Date.now(),last=performance.now(),btimer=0;
+function setMode(m){
+  wmode=m;const d=MODES[m];
+  W.querySelectorAll('[data-k]').forEach(e=>e.style.display=d.k.includes(e.dataset.k)?'':'none');
+  W.classList.remove('walking','jump','hop','slump','sit');if(d.c)W.classList.add(d.c);
+}
+function say(t,ms){clearTimeout(btimer);if(!t){bub.classList.remove('on');return}bub.textContent=t;bub.classList.add('on');btimer=setTimeout(()=>bub.classList.remove('on'),ms||3000)}
+function pal(m,t,ms){ms=ms||3200;setMode(m);say(t??(SAY[m]?pick(SAY[m]):''),ms);wuntil=performance.now()+ms}
+function place(){
+  wx=Math.min(Math.max(8,wx),innerWidth-64);
+  W.style.transform=`translateX(${wx}px)`;
+  fig.setAttribute('transform',wdir<0?'translate(56 0) scale(-1 1)':'');
+  bub.classList.toggle('r',wx<130);bub.classList.toggle('l',wx>innerWidth-200);
+}
+function tick(t){
+  const dt=Math.min(100,t-last);last=t;
+  if(!W.classList.contains('off')){
+    if(wmode==='walk'&&!hover){
+      if(!RM){wx+=wdir*dt*0.045;if(wx>innerWidth-64||wx<8){wdir*=-1}}
+      if(Date.now()-lastAct>45000)pal('sleep','Zzz…',1e9);
+      else if(t>wnext){const m=pick(['phone','phone','tired','coffee','read','confused','wave','sing']);pal(m,null,m==='sing'?3000:4200);if(m==='sing')wmode='sing'}
+    }else if(wmode==='sing'&&!RM){wx+=wdir*dt*0.045;if(wx>innerWidth-64||wx<8)wdir*=-1;if(t>wuntil){setMode('walk');wnext=t+7000+Math.random()*7000}}
+    else if(wmode!=='sleep'&&!hover&&t>wuntil){setMode('walk');wnext=t+7000+Math.random()*7000}
+    place();
+  }
+  requestAnimationFrame(tick);
+}
+const wake=()=>{lastAct=Date.now();if(wmode==='sleep')pal('surprise','Ah! Eu estava só revisando uns autos…',2800)};
+['mousemove','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+W.addEventListener('mouseenter',()=>{hover=true;if(wmode==='sleep'){wake();return}pal('surprise',null,900);setTimeout(()=>{if(hover)pal('shy',null,1e9)},900)});
+W.addEventListener('mouseleave',()=>{hover=false;say('');wuntil=performance.now()+300});
+W.addEventListener('click',()=>{const m=pick(['happy','phone','wave','coffee','tired','surprise','confused','read']);pal(m,m==='happy'?pick(['Bora trabalhar!','Adoro processo organizado!']):null,2800)});
+setMode('walk');place();requestAnimationFrame(tick);
+setTimeout(()=>pal('wave','Oi! Cole os processos que eu ajudo a organizar.',3500),1200);
+try{if(localStorage.getItem('org-walker')==='off'){$('walker').classList.add('off');$('wk').textContent='Mostrar o bonequinho'}}catch(e){}
+$('wk').onclick=()=>{const off=$('walker').classList.toggle('off');$('wk').textContent=off?'Mostrar o bonequinho':'Esconder o bonequinho';try{localStorage.setItem('org-walker',off?'off':'on')}catch(e){}};
+(async()=>{
+  if(!window.claude?.use){dl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return {status:'saved'}}};return}
+  try{dl=await window.claude.use('downloads')}catch(e){dl=null}
+  if(!dl)$('dlnote').textContent='O download direto não está disponível nesta visualização. Use "Copiar tabela" e cole no Excel.';
+})();
+}
+</script>
+</body>
+</html>
